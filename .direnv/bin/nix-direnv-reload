@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+set -e
+if [[ ! -d "/var/home/titus/dev/aoc26" ]]; then
+  echo "Cannot find source directory; Did you move it?"
+  echo "(Looking for "/var/home/titus/dev/aoc26")"
+  echo 'Cannot force reload with this script - use "direnv reload" manually and then try again'
+  exit 1
+fi
+
+# rebuild the cache forcefully
+_nix_direnv_force_reload=1 direnv exec "/var/home/titus/dev/aoc26" true
