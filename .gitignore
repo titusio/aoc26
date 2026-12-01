@@ -26,3 +26,5 @@ rustc-ice-*.txt
 # puzzle input must not be commited
 **/data.txt
 **/test.txt
+
+.direnv/
