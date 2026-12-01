@@ -1,4 +1,4 @@
-use std::{collections::HashMap, fs};
+use std::{collections::HashMap, fs, ptr::hash};
 
 fn main() {
     let content =
@@ -19,11 +19,16 @@ fn main() {
     let mut hash_vec: Vec<(&u128, &u128)> = numbers.iter().collect();
     hash_vec.sort_by(|a, b| b.1.cmp(a.1));
 
-    let mut result = 1;
+    let mut common_result = 1;
+    let mut rare_result = 1;
+
     for i in 0..3 {
-        let n = hash_vec.get(i).unwrap().0;
-        println!("{}", n);
-        result *= n;
+        let common = hash_vec.get(i).unwrap().0;
+        common_result *= common;
+
+        let rare = hash_vec.get(hash_vec.len() - 1 - i).unwrap().0;
+        rare_result *= rare;
     }
-    println!("Result: {}", result);
+    println!("Result: {}", common_result);
+    println!("Rare Result: {}", rare_result);
 }
