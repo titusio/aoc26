@@ -7,9 +7,16 @@ fn main() {
     // "vvvvvv";
     content = content.replace("\n", "");
 
+    let distance = move_robot(content);
+    println!("Traveled Distance {}", distance);
+}
+
+fn move_robot(instructions: String) -> i32 {
+    let mut distance = 0;
+
     let mut current_position = 'r';
-    let mut distance: i32 = 0;
-    for c in content.chars() {
+
+    for c in instructions.chars() {
         let mut moved = false;
         while c != current_position || !moved {
             current_position = next(current_position);
@@ -17,8 +24,7 @@ fn main() {
             moved = true;
         }
     }
-
-    println!("Traveled Distance {}", distance);
+    return distance;
 }
 
 fn next(c: char) -> char {
