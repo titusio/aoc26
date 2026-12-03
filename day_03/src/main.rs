@@ -1,9 +1,15 @@
 use std::{collections::HashSet, fs};
 
-#[derive(PartialEq, Eq, Hash)]
+#[derive(PartialEq, Eq, Hash, Debug)]
 struct Point {
     pub x: i32,
     pub y: i32,
+}
+
+impl std::fmt::Display for Point {
+    fn fmt(&self, _f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        Ok(print!("({}, {})", self.x, self.y))
+    }
 }
 
 impl Point {
@@ -12,13 +18,16 @@ impl Point {
     }
 }
 
-fn get_trees(content: String) -> HashSet<Point> {
+fn get_trees(content: String, width: &mut i32, height: &mut i32) -> HashSet<Point> {
     let lines: Vec<&str> = content.lines().collect();
 
     let mut trees: HashSet<Point> = HashSet::new();
 
+    *width = lines[0].len() as i32;
+    *height = lines.len() as i32;
+
     for line in 0..lines.len() {
-        let l = lines[0];
+        let l = lines[line];
 
         if l.is_empty() {
             continue;
@@ -28,7 +37,8 @@ fn get_trees(content: String) -> HashSet<Point> {
         for c in 0..chars.len() {
             let tree = chars[c] == '#';
             if tree {
-                trees.insert(Point::new(line as i32, c as i32));
+                let p = Point::new(c as i32, line as i32);
+                trees.insert(p);
             }
         }
     }
@@ -38,9 +48,31 @@ fn get_trees(content: String) -> HashSet<Point> {
 
 fn main() {
     let content =
-        fs::read_to_string("src/test.txt").expect("Something went wrong reading the file");
+        fs::read_to_string("src/data.txt").expect("Something went wrong reading the file");
 
-    let trees = get_trees(content);
+    let mut width: i32 = 0;
+    let mut height: i32 = 0;
+    let trees = get_trees(content, &mut width, &mut height);
 
-    println!("Found {} trees", trees.len())
+    let mut squares = 0;
+
+    for t in trees.iter() {
+        for x in (t.x + 1)..width {
+            let other = Point::new(x, t.y);
+            if !trees.contains(&other) {
+                continue;
+            }
+
+            let length = x - t.x;
+
+            let t_pair = Point::new(t.x, t.y + length);
+            let other_pair = Point::new(other.x, t.y + length);
+
+            if trees.contains(&t_pair) && trees.contains(&other_pair) {
+                squares += 1;
+            }
+        }
+    }
+
+    println!("Found {} squares", squares);
 }
