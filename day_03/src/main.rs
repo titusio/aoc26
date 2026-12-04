@@ -46,18 +46,11 @@ fn get_trees(content: String, width: &mut i32, height: &mut i32) -> HashSet<Poin
     trees
 }
 
-fn main() {
-    let content =
-        fs::read_to_string("src/data.txt").expect("Something went wrong reading the file");
-
-    let mut width: i32 = 0;
-    let mut height: i32 = 0;
-    let trees = get_trees(content, &mut width, &mut height);
-
+fn count_squares(width: &i32, height: &i32, trees: &HashSet<Point>) -> i32 {
     let mut squares = 0;
 
     for t in trees.iter() {
-        for x in (t.x + 1)..width {
+        for x in (t.x + 1)..*width {
             let other = Point::new(x, t.y);
             if !trees.contains(&other) {
                 continue;
@@ -74,5 +67,17 @@ fn main() {
         }
     }
 
+    return squares;
+}
+
+fn main() {
+    let content =
+        fs::read_to_string("src/data.txt").expect("Something went wrong reading the file");
+
+    let mut width: i32 = 0;
+    let mut height: i32 = 0;
+    let trees = get_trees(content, &mut width, &mut height);
+
+    let squares = count_squares(&width, &height, &trees);
     println!("Found {} squares", squares);
 }
