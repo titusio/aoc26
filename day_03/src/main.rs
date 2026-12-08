@@ -70,14 +70,43 @@ fn count_squares(width: &i32, height: &i32, trees: &HashSet<Point>) -> i32 {
     return squares;
 }
 
+fn count_rotated_squares(width: &i32, height: &i32, trees: &HashSet<Point>) -> i32 {
+    let mut result = 0;
+    for tree_a in trees.iter() {
+        for tree_b in trees.iter() {
+            if tree_a == tree_b {
+                continue;
+            }
+
+            if tree_a.x >= tree_b.x || tree_a.y <= tree_b.y {
+                continue;
+            }
+
+            let dir_x = tree_b.x - tree_a.x;
+            let dir_y = tree_b.y - tree_a.y;
+
+            let pair_a = Point::new(tree_a.x - dir_y, tree_a.y - dir_x);
+            let pair_b = Point::new(tree_b.x - dir_y, tree_b.y - dir_x);
+
+            if trees.contains(&pair_a) && trees.contains(&pair_b) {
+                result += 1;
+            }
+        }
+    }
+
+    return result;
+}
+
 fn main() {
     let content =
-        fs::read_to_string("src/data.txt").expect("Something went wrong reading the file");
+        fs::read_to_string("src/test.txt").expect("Something went wrong reading the file");
 
     let mut width: i32 = 0;
     let mut height: i32 = 0;
     let trees = get_trees(content, &mut width, &mut height);
 
     let squares = count_squares(&width, &height, &trees);
+    let rotated_squares = count_rotated_squares(&width, &height, &trees);
     println!("Found {} squares", squares);
+    println!("Found {} rotated squares", rotated_squares);
 }
