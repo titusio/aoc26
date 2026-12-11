@@ -28,3 +28,6 @@ rustc-ice-*.txt
 **/test.txt
 
 .direnv/
+
+**bin/
+**obj/
