@@ -3,6 +3,8 @@ use std::{
     num, vec,
 };
 
+use rusttype::Point;
+
 fn main() {
     let input = "
         7-8
@@ -15,8 +17,54 @@ fn main() {
         ";
 
     let pairs = parse_input(input);
-    let corners = find_by_partners(&pairs, 2);
-    let edges = find_by_partners(&pairs, 3);
+    let corners: HashSet<i32> = find_by_partners(&pairs, 2).into_iter().collect();
+    let edges: HashSet<i32> = find_by_partners(&pairs, 3).into_iter().collect();
+
+    let mut points: HashMap<Point<i32>, Option<i32>> = HashMap::new();
+
+    let corner = *corners.iter().next().expect("Corner set is empty!");
+    points.insert(Point { x: 0, y: 0 }, Some(corner));
+    let mut last = corner;
+    let mut current_number = *pairs
+        .get(&corner)
+        .expect("first corner has no neighbors!")
+        .iter()
+        .next()
+        .expect("First corner has no valid neighbors!");
+
+    loop {
+        println!("Current number: {}", current_number);
+        let mut next_options: Vec<i32> = pairs
+            .get(&current_number)
+            .expect("Cannot find pair for last value!")
+            .iter()
+            .map(|n| *n)
+            .collect();
+
+        next_options = next_options
+            .iter()
+            .filter(|n| **n != last && (corners.contains(*n) || edges.contains(*n)))
+            .map(|n| *n)
+            .collect();
+
+        // println!(
+        //     "current number: {} | next_options {:?}",
+        //     current_number, next_options
+        // );
+        // println!("next options: {}", next_options.len());
+
+        if next_options.len() > 1 {
+            panic!("Found more than 1 next option!");
+        }
+
+        last = current_number;
+        current_number = *next_options.iter().next().expect("Faild to get list");
+
+        if current_number == corner {
+            println!("finished");
+            break;
+        }
+    }
 }
 
 fn parse_input(input: &str) -> HashMap<i32, HashSet<i32>> {
