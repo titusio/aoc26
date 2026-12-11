@@ -23,14 +23,48 @@ fn main() {
 
     let length = (edges.len() / 4) + 2;
 
-    let mut points: HashMap<Point<i32>, i32> = HashMap::new();
+    part1(&pairs, &corners, &edges, length);
+    part2(&pairs, &corners, &edges, length);
+}
 
-    create_frame(&pairs, &corners, &edges, &mut points);
-    fill_inner(&pairs, &corners, &edges, &mut points, length);
+fn part1(
+    pairs: &HashMap<i32, HashSet<i32>>,
+    corners: &HashSet<i32>,
+    edges: &HashSet<i32>,
+    length: usize,
+) {
+    let mut points: HashMap<Point<i32>, i32> = HashMap::new();
+    let mut num_lookup: HashMap<i32, Point<i32>> = HashMap::new();
+
+    let corner = *corners.iter().next().expect("Corner set is empty!");
+    let first = *pairs
+        .get(&corner)
+        .expect("first corner has no neighbors!")
+        .iter()
+        .next()
+        .expect("First corner has no valid neighbors!");
+
+    create_frame(
+        &pairs,
+        &corners,
+        &edges,
+        &mut points,
+        &mut num_lookup,
+        corner,
+        first,
+    );
+    fill_inner(
+        &pairs,
+        &corners,
+        &edges,
+        &mut points,
+        &mut num_lookup,
+        length,
+    );
 
     let center = length / 2;
     println!("{}", center);
-    draw(&points, length);
+    // draw(&points, length);
     println!(
         "Center ({:?}) element is {}",
         center,
@@ -41,6 +75,77 @@ fn main() {
             })
             .unwrap()
     );
+}
+
+fn part2(
+    pairs: &HashMap<i32, HashSet<i32>>,
+    corners: &HashSet<i32>,
+    edges: &HashSet<i32>,
+    length: usize,
+) {
+    let pos1 = Point { x: 47, y: 30 };
+    let pos2 = Point { x: 29, y: 59 };
+    let pos3 = Point { x: 56, y: 35 };
+
+    let dir2 = pos2 - pos1;
+    let dir3 = pos3 - pos1;
+
+    for c in corners {
+        let options = pairs.get(c).expect("Did not find options for corner");
+
+        for o in options {
+            let mut points: HashMap<Point<i32>, i32> = HashMap::new();
+            let mut num_lookup: HashMap<i32, Point<i32>> = HashMap::new();
+
+            create_frame(
+                &pairs,
+                &corners,
+                &edges,
+                &mut points,
+                &mut num_lookup,
+                *c,
+                *o,
+            );
+            fill_inner(
+                &pairs,
+                &corners,
+                &edges,
+                &mut points,
+                &mut num_lookup,
+                length,
+            );
+
+            if points.len() != num_lookup.len() {
+                panic!("Miss match in point lookup count!");
+            }
+
+            // where are 1, 2 and 3 inside the frame?
+            let pos1_frame = *num_lookup.get(&1).expect("Position for 1 should exist");
+            let pos2_frame = *num_lookup.get(&2).expect("Position for 2 should exist");
+            let pos3_frame = *num_lookup.get(&3).expect("Position for 3 should exist");
+
+            // where should be 2 and 3 if the frame is correct?
+            let pos2_calc = pos1_frame + dir2;
+            let pos3_calc = pos1_frame + dir3;
+
+            // check if 2 and 3 actually match.
+            if pos2_frame == pos2_calc && pos3_frame == pos3_calc {
+                println!("Found solution for 2");
+
+                let offset = pos1 - pos1_frame;
+                let p2026 = num_lookup
+                    .get(&2026)
+                    .expect("There should be a position for 2026");
+                let result = *p2026 + offset;
+
+                println!("Pos 1: {:?}", pos1_frame + offset);
+
+                println!("Result {},{}", result.x, result.y);
+
+                return;
+            }
+        }
+    }
 }
 
 fn parse_input(input: &str) -> HashMap<i32, HashSet<i32>> {
@@ -96,6 +201,9 @@ fn create_frame(
     corners: &HashSet<i32>,
     edges: &HashSet<i32>,
     points: &mut HashMap<Point<i32>, i32>,
+    num_lookup: &mut HashMap<i32, Point<i32>>,
+    corner: i32,
+    first: i32,
 ) {
     let directions = vec![
         Vector { x: 1, y: 0 },
@@ -105,21 +213,15 @@ fn create_frame(
     ];
 
     let mut direction_index = 0;
-    let corner = *corners.iter().next().expect("Corner set is empty!");
-    points.insert(Point { x: 0, y: 0 }, corner);
+    insert(points, num_lookup, corner, Point { x: 0, y: 0 });
 
     let mut last = corner;
 
     // find the first point and also add it to the positions
-    let mut current_number = *pairs
-        .get(&corner)
-        .expect("first corner has no neighbors!")
-        .iter()
-        .next()
-        .expect("First corner has no valid neighbors!");
+    let mut current_number = first;
 
     let mut current_position = Point { x: 0, y: 0 } + directions[direction_index];
-    points.insert(current_position, current_number);
+    insert(points, num_lookup, current_number, current_position);
 
     loop {
         let mut next_options: Vec<i32> = pairs
@@ -144,14 +246,13 @@ fn create_frame(
 
         let d = directions[direction_index];
         current_position = current_position + d;
-        points.insert(current_position, current_number);
+        insert(points, num_lookup, current_number, current_position);
 
         if corners.contains(&current_number) {
             direction_index += 1;
         }
 
         if current_number == corner {
-            println!("finished");
             break;
         }
     }
@@ -162,6 +263,7 @@ fn fill_inner(
     corners: &HashSet<i32>,
     edges: &HashSet<i32>,
     points: &mut HashMap<Point<i32>, i32>,
+    num_lookup: &mut HashMap<i32, Point<i32>>,
     length: usize,
 ) {
     // keeps track of all already inserted values
@@ -197,10 +299,20 @@ fn fill_inner(
                 .next()
                 .expect("Did not find any maching intersection!");
 
-            points.insert(point, common_number);
+            insert(points, num_lookup, common_number, point);
             inserted.insert(common_number);
         }
     }
+}
+
+fn insert(
+    points: &mut HashMap<Point<i32>, i32>,
+    num_lookup: &mut HashMap<i32, Point<i32>>,
+    number: i32,
+    position: Point<i32>,
+) {
+    points.insert(position, number);
+    num_lookup.insert(number, position);
 }
 
 // returns all numbers which have `partners` amount of partners
