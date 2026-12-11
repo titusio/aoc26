@@ -63,18 +63,13 @@ fn part1(
     );
 
     let center = length / 2;
-    println!("{}", center);
-    // draw(&points, length);
-    println!(
-        "Center ({:?}) element is {}",
-        center,
-        &points
-            .get(&Point {
-                x: center as i32,
-                y: center as i32
-            })
-            .unwrap()
-    );
+    let result = &points
+        .get(&Point {
+            x: center as i32,
+            y: center as i32,
+        })
+        .unwrap();
+    println!("Part 1: the element at the Center is {:?}", **result,);
 }
 
 fn part2(
@@ -138,9 +133,7 @@ fn part2(
                     .expect("There should be a position for 2026");
                 let result = *p2026 + offset;
 
-                println!("Pos 1: {:?}", pos1_frame + offset);
-
-                println!("Result {},{}", result.x, result.y);
+                println!("Part 2: Result {},{}", result.x, result.y);
 
                 return;
             }
