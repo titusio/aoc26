@@ -21,24 +21,31 @@ enum Instruction {
 }
 
 fn main() {
-    // let input = "
-    //     A is at 10606,13707
-    //     B is +17,-161 from A
-    //     C is -91,+60 from D
-    //     E is at 10379,13888
-    //     G is +0,-0 from H
-    //     SHOVEL is between F and C
-    //     F is at 9960,13817
-    //     D is between E and B
-    //     ";
+    let input = "
+        A is at 10606,13707
+        B is +17,-161 from A
+        C is -91,+60 from D
+        E is at 10379,13888
+        G is +0,-0 from H
+        SHOVEL is between F and C
+        F is at 9960,13817
+        D is between E and B
+        ";
 
     let input = fs::read_to_string("./src/data.txt").unwrap();
 
     let mut points: HashMap<String, Point<i32>> = HashMap::new();
 
-    let mut instructions = parse_input(input.as_str());
+    let mut instructions = parse_input(&input);
 
-    while instructions.len() > 0 && points.get("SHOVEL").is_none() {
+    // initialize in a way that it lets the while loop run at least one
+    // we can safely assume that at least 2 'at' instructions are present
+    // so in the first iteration there will be points added
+    let mut last_size = 1;
+
+    while points.len() != last_size {
+        last_size = points.len();
+
         for i in (0..instructions.len()).rev() {
             match &instructions[i] {
                 Instruction::At { name, position } => {
@@ -49,21 +56,48 @@ fn main() {
                     let pos_a = points.get(a);
                     let pos_b = points.get(b);
 
-                    if pos_a.is_none() || pos_b.is_none() {
-                        continue;
+                    if pos_a.is_some() && pos_b.is_some() {
+                        let pos_a = pos_a.unwrap();
+                        let pos_b = pos_b.unwrap();
+
+                        let diff_x = (pos_b.x - pos_a.x) / 2;
+                        let diff_y = (pos_b.y - pos_a.y) / 2;
+
+                        let x = pos_a.x + diff_x;
+                        let y = pos_a.y + diff_y;
+
+                        points.insert(name.clone(), point(x, y));
                     }
+                    // we know either pos_a or pos_b is null
+                    else {
+                        if pos_a.is_none() && pos_b.is_none() {
+                            continue;
+                        }
 
-                    let pos_a = pos_a.unwrap();
-                    let pos_b = pos_b.unwrap();
+                        let name_pos = points.get(name);
+                        // no point in calculating if we don't even know the
+                        // position of the name defining the rule.
+                        // we would have 1/3 points max - need two though.
+                        if name_pos.is_none() {
+                            continue;
+                        }
 
-                    let diff_x = (pos_b.x - pos_a.x) / 2;
-                    let diff_y = (pos_b.y - pos_a.y) / 2;
+                        let (ref_pos, ref_name) = if let Some(position) = pos_a {
+                            (position, a)
+                        } else if let Some(position) = pos_b {
+                            (position, b)
+                        } else {
+                            panic!("Both a and b are none!")
+                        };
 
-                    let x = pos_a.x + diff_x;
-                    let y = pos_a.y + diff_y;
+                        let name_pos = name_pos.unwrap();
 
-                    points.insert(name.clone(), point(x, y));
-                    instructions.remove(i);
+                        let mut dir = *name_pos - *ref_pos;
+                        dir.x *= 2;
+                        dir.y *= 2;
+
+                        points.insert(ref_name.clone(), *name_pos + dir);
+                    }
                 }
                 Instruction::From {
                     name,
@@ -71,18 +105,29 @@ fn main() {
                     offset,
                 } => {
                     let ref_pos = points.get(reference);
-                    if ref_pos.is_none() {
-                        continue;
-                    }
+                    match ref_pos {
+                        // we now where the reference is
+                        Some(pos) => {
+                            let pos = *pos + *offset;
+                            points.insert(name.clone(), pos);
+                        }
+                        None => {
+                            let name_pos = points.get(name);
+                            if name_pos.is_none() {
+                                continue;
+                            }
 
-                    let ref_pos = ref_pos.unwrap();
-                    let pos = *ref_pos + *offset;
-                    points.insert(name.clone(), pos);
-                    instructions.remove(i);
+                            points.insert(reference.clone(), *name_pos.unwrap() - *offset);
+                        }
+                    }
                 }
             }
         }
     }
+
+    println!("Points found: {}", points.len());
+
+    println!("{:?}", points.get("X"));
 
     let shovel_pos = points.get("SHOVEL");
     match shovel_pos {
