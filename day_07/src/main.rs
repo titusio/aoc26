@@ -1,6 +1,8 @@
-use rusttype::{Point, point};
+use std::{collections::HashMap, fs};
 
-#[derive(Debug)]
+use rusttype::{Point, Vector, point, vector};
+
+#[derive(Debug, Clone)]
 enum Instruction {
     At {
         name: String,
@@ -14,25 +16,78 @@ enum Instruction {
     From {
         name: String,
         reference: String,
-        offset: Point<i32>,
+        offset: Vector<i32>,
     },
 }
 
 fn main() {
-    let input = "
-        A is at 10606,13707
-        B is +17,-161 from A
-        C is -91,+60 from D
-        E is at 10379,13888
-        G is +0,-0 from H
-        SHOVEL is between F and C
-        F is at 9960,13817
-        D is between E and B
-        ";
+    // let input = "
+    //     A is at 10606,13707
+    //     B is +17,-161 from A
+    //     C is -91,+60 from D
+    //     E is at 10379,13888
+    //     G is +0,-0 from H
+    //     SHOVEL is between F and C
+    //     F is at 9960,13817
+    //     D is between E and B
+    //     ";
 
-    let instructions = parse_input(input);
-    for i in instructions {
-        println!("{:?}", i);
+    let input = fs::read_to_string("./src/data.txt").unwrap();
+
+    let mut points: HashMap<String, Point<i32>> = HashMap::new();
+
+    let mut instructions = parse_input(input.as_str());
+
+    while instructions.len() > 0 && points.get("SHOVEL").is_none() {
+        for i in (0..instructions.len()).rev() {
+            match &instructions[i] {
+                Instruction::At { name, position } => {
+                    points.insert(name.clone(), position.clone());
+                    instructions.remove(i);
+                }
+                Instruction::Between { name, a, b } => {
+                    let pos_a = points.get(a);
+                    let pos_b = points.get(b);
+
+                    if pos_a.is_none() || pos_b.is_none() {
+                        continue;
+                    }
+
+                    let pos_a = pos_a.unwrap();
+                    let pos_b = pos_b.unwrap();
+
+                    let diff_x = (pos_b.x - pos_a.x) / 2;
+                    let diff_y = (pos_b.y - pos_a.y) / 2;
+
+                    let x = pos_a.x + diff_x;
+                    let y = pos_a.y + diff_y;
+
+                    points.insert(name.clone(), point(x, y));
+                    instructions.remove(i);
+                }
+                Instruction::From {
+                    name,
+                    reference,
+                    offset,
+                } => {
+                    let ref_pos = points.get(reference);
+                    if ref_pos.is_none() {
+                        continue;
+                    }
+
+                    let ref_pos = ref_pos.unwrap();
+                    let pos = *ref_pos + *offset;
+                    points.insert(name.clone(), pos);
+                    instructions.remove(i);
+                }
+            }
+        }
+    }
+
+    let shovel_pos = points.get("SHOVEL");
+    match shovel_pos {
+        Some(pos) => println!("Found shovel at {},{}", pos.x, pos.y),
+        None => panic!("Did not find shovel"),
     }
 }
 
@@ -123,6 +178,6 @@ fn parse_from(subject: String, instruction: &String) -> Instruction {
     Instruction::From {
         name: subject,
         reference: parts[1].trim().to_string(),
-        offset: point(x, y),
+        offset: vector(x, y),
     }
 }
